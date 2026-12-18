@@ -1,0 +1,14 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: budget-bad-job
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: budget
+          image: budget:1.0
+          imagePullPolicy: Never
+          args: ["abc", "140"]
