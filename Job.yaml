@@ -11,4 +11,4 @@ spec:
         - name: budget
           image: budget:1.0
           imagePullPolicy: Never
-          args: ["900", "140", "25", "85", "120"]
+          args: ["1200", "300", "50"]
