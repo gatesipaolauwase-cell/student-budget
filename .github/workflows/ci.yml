@@ -2,17 +2,92 @@ name: CI
 
 on:
   push:
+    branches: [main, broken]
   pull_request:
 
 jobs:
-  test:
+  # Job 1: check the Dockerfile for mistakes
+  lint:
     runs-on: ubuntu-latest
     steps:
-      - name: Get the code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
 
-      - name: Build the Docker image
+  # Job 2: build the image and run test.sh
+  build-and-test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
         run: docker build -t budget:1.0 .
+      - name: Run test script
+        run: |
+          set -o pipefail
+          sh test.sh | tee test-results.txt
+      - name: Save image for the next job
+        run: docker save budget:1.0 -o budget-image.tar
+      - name: Upload test results and image
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: |
+            test-results.txt
+            budget-image.tar
 
-      - name: Run the tests
-        run: sh test.sh
+  # Job 3: test the Kubernetes files
+  kubernetes-test:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-output
+      - name: Start minikube
+        uses: medyagh/setup-minikube@latest
+      - name: Load image into minikube
+        run: |
+          docker load -i budget-image.tar
+          minikube image load budget:1.0
+      - name: Run the good Job (must succeed)
+        run: |
+          kubectl apply -f Job.yaml
+          kubectl wait --for=condition=complete job/budget-job --timeout=60s
+          kubectl logs job/budget-job
+      - name: Run the bad Job (must fail)
+        run: |
+          kubectl apply -f Job-bad.yaml
+          kubectl wait --for=condition=failed job/budget-bad-job --timeout=60s
+          kubectl logs job/budget-bad-job || true
+      - name: Check the CronJob is created
+        run: |
+          kubectl apply -f CronJob.yaml
+          kubectl get cronjob budget-cron
+
+  # Job 4: publish the image, only from main
+  publish:
+    needs: [build-and-test, kubernetes-test]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/gatesipaolauwase-cell/budget:1.0
+            ghcr.io/gatesipaolauwase-cell/budget:latest
+            ghcr.io/gatesipaolauwase-cell/budget:${{ github.sha }}
