@@ -116,7 +116,6 @@ ci.yml has four jobs: lint (checks the Dockerfile), build-and-test (builds the i
 
 ## Screenshots
 
-(Add your screenshots here: the website, the green Actions run, the Kubernetes jobs.)
 
 ## Use of AI
 
