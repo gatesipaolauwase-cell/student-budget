@@ -29,6 +29,7 @@ check "necessities too high" "short by 40.00" 100 140
 check "budget is not a number" "must be a number" abc
 check "necessity is negative" "not a valid amount" 500 -5
 check "no arguments" "Usage" 
+check "rent only" "Wants: 300.00" 1000 400
 
 echo "Passed: $PASS  Failed: $FAIL"
 
