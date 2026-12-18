@@ -35,6 +35,7 @@ check "nothing left over"     "/calculate?budget=500&n=500"              "Money 
 check "too many necessities"  "/calculate?budget=100&n=140"              "short by 40.00"
 check "abc is rejected"       "/calculate?budget=abc"                    "\"ok\": false"
 check "negative is rejected"  "/calculate?budget=500&n=-5"               "not a valid amount"
+check "rent only"             "/calculate?budget=1000&n=400"             "Wants: 300.00"
 
 if [ "$FAILED" -eq 0 ]; then
   echo "All website tests passed"
