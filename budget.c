@@ -40,7 +40,7 @@ int main(int argc, char *argv[]) {
     }
 
     /* split what is left: 50% wants, 30% savings, 20% emergency */
-    wants = left * 0.5;
+    wants = left * 0.6;
     savings = left * 0.3;
     emergency = left * 0.2;
 
