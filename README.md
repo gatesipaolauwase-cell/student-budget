@@ -4,7 +4,7 @@ A small budget tool for college students. You enter your monthly budget and ever
 
 The calculator is written in C. It runs inside a Docker container, it can run as a Job in Kubernetes, it is tested automatically by GitHub Actions, and it has a small website.
 
-## Idea
+## The main idea 
 
 Many students get a fixed amount of money each month and run out before the month ends. This program first takes away the things you must pay (insurance, phone, utilities, groceries), and then splits what is left, so you know how much you can spend without having no money left.
 
@@ -29,7 +29,7 @@ Example: budget 900, necessities 140 + 25 + 85 + 120 = 370.
 
 The program ends with exit code 0 when it works, 1 when an input is wrong (for example a letter instead of a number), and 2 when the necessities are higher than the budget.
 
-## Files
+##  The files
 
 | File | What it does |
 |---|---|
@@ -46,7 +46,7 @@ The program ends with exit code 0 when it works, 1 when an input is wrong (for e
 | .github/workflows/ci-website.yml | GitHub Actions pipeline for the website |
 | .gitignore | Keeps the compiled program out of Git |
 
-## How to run
+## How to run it 
 
 ### 1. The C program
 
