@@ -1,1 +1,123 @@
-# student-budget
+# Student Budget Calculator
+
+A small budget tool for college students. You enter your monthly budget and everything you have to pay, and the program shows how much is left for fun, savings and emergencies.
+
+The calculator is written in C. It runs inside a Docker container, it can run as a Job in Kubernetes, it is tested automatically by GitHub Actions, and it has a small website.
+
+## Idea
+
+Many students get a fixed amount of money each month and run out before the month ends. This program first takes away the things you must pay (insurance, phone, utilities, groceries), and then splits what is left, so you know how much you can spend without having no money left.
+
+## How it works
+
+1. All necessities are added up.
+2. Money left = budget - necessities.
+3. If the necessities are higher than the budget, the program says how much is missing and stops.
+4. Otherwise the money left is split into:
+   - Wants (shopping, activities, socials): 50%
+   - Savings: 30%
+   - Emergency money: 20%
+
+Example: budget 900, necessities 140 + 25 + 85 + 120 = 370.
+
+| | Amount |
+|---|---|
+| Money left | 530.00 |
+| Wants | 265.00 |
+| Savings | 159.00 |
+| Emergency | 106.00 |
+
+The program ends with exit code 0 when it works, 1 when an input is wrong (for example a letter instead of a number), and 2 when the necessities are higher than the budget.
+
+## Files
+
+| File | What it does |
+|---|---|
+| budget.c | The calculator in C |
+| Dockerfile | Builds a small Docker image with the program |
+| test.sh | Tests the Docker image |
+| Job.yaml | Kubernetes Job that runs the calculator once |
+| Job-bad.yaml | A Job that fails on purpose (wrong input) |
+| CronJob.yaml | Kubernetes CronJob that runs the calculator every minute |
+| server.py | Small web server that runs the Docker image |
+| index.html | The website |
+| test-web.sh | Tests the website |
+| .github/workflows/ci.yml | GitHub Actions pipeline for the image and Kubernetes |
+| .github/workflows/ci-website.yml | GitHub Actions pipeline for the website |
+| .gitignore | Keeps the compiled program out of Git |
+
+## How to run
+
+### 1. The C program
+
+The first number is the budget. All numbers after it are necessities, as many as you like.
+
+    gcc -o budget budget.c
+    ./budget 900 140 25 85 120
+
+### 2. Docker
+
+The image is very small because it only contains the program (built in a first stage, copied to an empty "scratch" image) and it does not run as root.
+
+    docker build -t budget:1.0 .
+    docker run --rm budget:1.0 900 140 25 85 120
+    docker run --rm budget:1.0 abc 2
+
+### 3. Tests
+
+    sh test.sh
+
+### 4. Kubernetes (with Minikube)
+
+budget-bad-job is supposed to show Failed, because "abc" is not a number.
+
+    minikube start
+    minikube image load budget:1.0
+    kubectl apply -f Job.yaml
+    kubectl logs job/budget-job
+    kubectl apply -f Job-bad.yaml
+    kubectl get jobs
+    kubectl apply -f CronJob.yaml
+    kubectl create job budget-manual --from=cronjob/budget-cron
+    kubectl delete -f Job.yaml -f Job-bad.yaml -f CronJob.yaml
+
+### 5. Website
+
+Start the server, then open http://localhost:8000. Enter the budget, add necessities with the + button, and click Calculate.
+
+    python3 server.py
+
+To test the website, keep the server running in one terminal and run this in a second one:
+
+    sh test-web.sh
+
+## Tests
+
+test.sh runs the Docker image with different inputs and checks the answer or the error message:
+
+- normal case (wants, savings and emergency)
+- no necessities
+- necessities equal to the budget (nothing left)
+- necessities higher than the budget
+- budget is a letter instead of a number
+- a negative necessity
+- no arguments at all
+- one extra case with a rent of 400
+
+test-web.sh checks the same things through the website with curl, plus that the home page loads.
+
+## GitHub Actions
+
+ci.yml has four jobs: lint (checks the Dockerfile), build-and-test (builds the image and runs test.sh), kubernetes-test (runs the Jobs in Minikube) and publish (pushes the image to GitHub Packages, only from main). ci-website.yml starts the server and runs test-web.sh.
+
+## What I learned
+
+(Write 3-4 sentences here in your own words: what was hardest, what you understand better now.)
+
+## Screenshots
+
+(Add your screenshots here: the website, the green Actions run, the Kubernetes jobs.)
+
+## Use of AI
+
+(Write one honest line here about how you used AI, if you did.)
