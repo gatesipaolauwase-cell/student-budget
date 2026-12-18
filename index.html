@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Budget Calculator</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: 40px auto;
+      padding: 0 20px;
+      color: #222;
+    }
+    h1 {
+      font-size: 26px;
+    }
+    h2 {
+      font-size: 18px;
+      margin-top: 30px;
+    }
+    input {
+      padding: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .row .name {
+      flex: 2;
+    }
+    .row .amount {
+      flex: 1;
+    }
+    button {
+      padding: 8px 14px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #calculate {
+      margin-top: 25px;
+      padding: 10px 20px;
+    }
+    #result {
+      margin-top: 25px;
+      font-size: 18px;
+      white-space: pre-line;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Student Budget Calculator</h1>
+  <p>Enter your monthly budget and everything you have to pay. The C program in our Docker image shows what is left for fun, savings and emergencies.</p>
+
+  <h2>Budget</h2>
+  <input type="text" id="budget" placeholder="Monthly budget, e.g. 900">
+
+  <h2>Necessities</h2>
+  <!-- the rows are added here by the + button -->
+  <div id="necessities"></div>
+  <button onclick="addRow()">+ Add necessity</button>
+
+  <br>
+  <button id="calculate" onclick="calculate()">Calculate</button>
+
+  <!-- the answer will be written here -->
+  <p id="result"></p>
+
+  <script>
+    // Adds one new row: a name box, an amount box and a remove button
+    function addRow(name) {
+      var row = document.createElement("div");
+      row.className = "row";
+
+      var nameBox = document.createElement("input");
+      nameBox.type = "text";
+      nameBox.className = "name";
+      nameBox.placeholder = "Name, e.g. Insurance";
+      nameBox.value = name || "";
+
+      var amountBox = document.createElement("input");
+      amountBox.type = "text";
+      amountBox.className = "amount";
+      amountBox.placeholder = "Amount";
+
+      var removeButton = document.createElement("button");
+      removeButton.textContent = "x";
+      removeButton.onclick = function () {
+        row.remove();
+      };
+
+      row.append(nameBox, amountBox, removeButton);
+      document.getElementById("necessities").append(row);
+    }
+
+    // Runs when the Calculate button is clicked
+    function calculate() {
+      // 1. Read what the user typed
+      var budget = document.getElementById("budget").value;
+      var url = "/calculate?budget=" + encodeURIComponent(budget);
+
+      // Add every amount that is not empty
+      var amounts = document.querySelectorAll(".amount");
+      for (var i = 0; i < amounts.length; i++) {
+        if (amounts[i].value !== "") {
+          url = url + "&n=" + encodeURIComponent(amounts[i].value);
+        }
+      }
+
+      // 2. Ask our server to run the C program
+      fetch(url)
+        .then(function (response) { return response.json(); })
+        // {"ok": true, "output": "Budget: 900.00 ..."}
+        .then(function (data) {
+          var result = document.getElementById("result");
+          result.className = data.ok ? "" : "error";
+          // 3. Show the answer
+          result.textContent = data.output;
+        });
+    }
+
+    // Start with three rows, so the page does not look empty
+    addRow("Insurance");
+    addRow("Phone");
+    addRow("Utilities");
+  </script>
+</body>
+</html>
